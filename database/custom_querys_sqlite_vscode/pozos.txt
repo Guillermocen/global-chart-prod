@@ -1,0 +1,26 @@
+-- database: c:\laragon\www\global-gprod-extend\database\database.sqlite
+-- Use the ▷ button in the top right corner to run the entire file.
+SELECT
+    count(id),
+    created_at
+FROM
+    pozos
+where
+    strftime('%Y %m %d', created_at) >= strftime('%Y %m %d', '2024-06-14')
+group by
+    strftime('%Y %m %d', created_at);
+
+select
+    *
+from
+    pozos;
+
+SELECT
+    count(id),
+    created_at
+FROM
+    pozos
+where
+    strftime('%Y %m %d', created_at) >= strftime('%Y %m %d', '2024-06-21')
+group by
+    strftime('%Y %m %d', created_at);

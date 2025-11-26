@@ -1,0 +1,185 @@
+<div x-data="{fullView: $wire.entangle('fullWiew')}" 
+    :class="fullView && 'fixed inset-0 bg-color-complementary'" 
+    class="w-full px-2 py-2 md:px-4 lg:px-6" 
+>
+    <section class="mt-3 flex items-center w-full lg:flex-row  h-[84px] xl:h-[94px] bg-color-primary rounded-lg py-2 px-2 md:px-4 lg:px-6">        
+        <h2 class="text-20px w-full uppercase text-font-color lg:text-[28px] xl:text-[34px] xxl:text-[44px] text-center font-kanit p-4 rounded-lg">
+            gráfica de pozos rehabilitados
+        </h2>
+    </section>
+
+    <section class="flex flex-col w-full h-[90%] mt-2 ">
+
+        <section class="flex flex-col w-full mt-2 rounded-lg bg-color-primary xl:px-4 xl:py-2 lg:justify-end">
+            <!-- selectores -->
+            <div class="grid w-full grid-cols-2 gap-2 px-2 mb-2 lg:grid-cols-4 lg:px-4">
+                    <!-- tipo grafico -->
+                    <div class="flex flex-col w-full p-2">
+                        <x-custom.select wire:model.change="chartType" label="Tipo de gráfico">
+                            @foreach ($tiposGrafico as $tipoGrafico)
+                                <option value="{{ $tipoGrafico['value'] }}">{{ $tipoGrafico['title'] }}</option>
+                            @endforeach
+                        </x-custom.select>
+                    </div>
+    
+                    <!-- rango data -->
+                    <div class="flex flex-col w-full p-2">
+                        <x-custom.select wire:model.change="period" label="Rango de fecha">
+                            @foreach ($tiposFecha as $tipoFecha)
+                                <option value="{{ $tipoFecha['value'] }}">{{ $tipoFecha['title'] }}</option>
+                            @endforeach
+                        </x-custom.select>
+                    </div>
+
+                    <!-- area prod -->
+                    <div class="flex flex-col w-full p-2">
+                        <x-custom.select wire:model.change="areaProd" label="Área de producción">
+                            @foreach ($tiposAreaProd as $tipoAreaProd)
+                                <option value="{{ $tipoAreaProd['value'] }}">{{ $tipoAreaProd['title'] }}</option>
+                            @endforeach
+                        </x-custom.select>
+                    </div>
+
+                    <!-- btn dark & expand -->
+                    <div class="flex justify-end w-full gap-2">
+                        <x-button.darkmode />
+                        <x-button.fullView />
+                        {{-- <x-button.fullViewUrl href="{{ route('fullView',['tipoView' => 'pozos-rehabilitados']) }}" /> --}}
+                    </div>
+            </div>
+
+            
+           
+            <!-- grafica -->
+            <div class="flex flex-col w-full h-[60vh]" wire:ignore
+                x-data="chartConfig"
+            >
+                <canvas x-ref="chartArea" class=""></canvas>
+            </div>
+
+        </section>
+            
+    </section>
+</div>
+
+@script
+<script>
+    Alpine.data('chartConfig', () => ({
+        init() {
+            const colorBlueGlobal = 'rgb(45,128,210)';
+            const labelColor = '#fff';
+            
+            const plugins = (values = {}) => ({
+                // Change options for ALL labels of THIS CHART
+                datalabels: {
+                    color: values.labelColor,
+                    //align: '-65',
+                    align: 'end',
+                    anchor: 'end',
+                    offset: 5,
+                    //rotation: '-40',   
+                    borderRadius: 4,
+                    // padding: 4,
+                    padding: {
+                        top: 2,
+                        right: 4,
+                        bottom: 2,
+                        left: 4
+                    },
+                    formatter: Math.round,
+                    font: {
+                        size: 14,
+                        weight: 'bold'
+                    },
+                    backgroundColor: values.colorBgLabel,
+                    formatter: function(value, context) {
+                        return context.dataset.data[context.dataIndex].y;
+                    },
+                },
+                legend: {display: false},
+                tooltip: {enabled: false},
+            });
+
+            const options = (values = {}) => ({
+                plugins: values.plugins,
+                maintainAspectRatio: false,
+                responsive: true,
+                animation: false,
+                layout: { padding: 60 },
+                scales: {
+                    y: {
+                        grid: {display:false},
+                        min:0,
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            // text: '(MBND)',
+                            font: { size: 24 },
+                            color: values.axeLabelColor
+                        },
+                        ticks: {
+                            stepSize: 1,
+                            color: values.axeLabelColor
+                        }
+                    },
+                    x: { 
+                        grid: {display:false},
+                        ticks: {color: values.axeLabelColor} }
+                }
+            });
+
+            const data = (data) => ({
+                datasets: [{
+                    data: data,
+                    borderColor: colorBlueGlobal,
+                    backgroundColor: 'rgba(45,128,210, .8)',
+                    fill: true,
+                }]
+            });
+
+            Chart.register(ChartDataLabels);
+            Chart.defaults.font.size = 16;
+            Chart.defaults.font.weight = 'bold';
+            Chart.overrides.line.pointRadius = 5;
+            Chart.overrides.line.pointHoverRadius = 5;
+            Chart.defaults.borderColor = '#ddd';
+
+            let = labelColorByGlobalTheme = $refs.htmlRoot.dataset.labelColor;
+
+            myChart = new Chart(this.$refs.chartArea, {
+                type: @js($chartType),
+                data: data(@js($chartData)),
+                options: options({ 
+                    axeLabelColor: labelColorByGlobalTheme, 
+                    plugins: plugins({
+                        labelColor: labelColor, 
+                        colorBgLabel: colorBlueGlobal
+                    }) 
+                })
+            });
+
+            Livewire.on('updateChart', (event) => { 
+                if (myChart) {
+                    myChart.destroy();
+                }
+
+                labelColorByGlobalTheme = $refs.htmlRoot.dataset.labelColor;
+
+                myChart = new Chart(this.$refs.chartArea, {
+                    type: event.chartType,
+                    data: data(event.chartData),
+                    options: options({ 
+                        axeLabelColor: labelColorByGlobalTheme, 
+                        plugins: plugins({
+                            labelColor: labelColor, 
+                            //colorBgLabel: (event.chartType == 'bar') ? 'rgba(0,0,0,0)' : 'rgb(45,128,210)'
+                            colorBgLabel: colorBlueGlobal
+                        })
+                    })
+                });
+            });
+        }
+    }));
+</script>
+@endscript
+
